@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Concept 2, Climb: the melody steps up; the notes sung so far are mint, and the dot has just reached the high one. -->
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <clipPath id="body">
+      <rect x="100" y="100" width="824" height="824" rx="185"/>
+    </clipPath>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2C354B"/>
+      <stop offset="1" stop-color="#1A202E"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="110" width="824" height="824" rx="185" fill="#000" opacity="0.32" filter="url(#shadow)"/>
+  <g clip-path="url(#body)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#ground)"/>
+    <rect x="100" y="666" width="276" height="150" fill="#7FE0C2"/>
+    <rect x="376" y="486" width="252" height="150" fill="#7FE0C2"/>
+    <rect x="628" y="306" width="296" height="150" fill="#5C8FE6"/>
+    <circle cx="628" cy="381" r="116" fill="#1D2433"/>
+    <circle cx="628" cy="381" r="100" fill="#EEF1F6"/>
+    <circle cx="628" cy="381" r="76" fill="#7FE0C2"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="8"/>
+  </g>
+</svg>

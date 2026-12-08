@@ -1,0 +1,7 @@
+numpy
+librosa==1.0.1
+soundfile
+soxr
+onnxruntime==1.32.0
+torch==2.8.0
+coremltools==9.0

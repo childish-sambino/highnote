@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Highnote</string>
+	<key>CFBundleExecutable</key>
+	<string>Highnote</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.childish-sambino.highnote</string>
+	<key>CFBundleName</key>
+	<string>Highnote</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Highnote starts, pauses, and moves around in the song in Music during a take, and reads which song is playing.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Highnote listens to the song playing in Music to find the melody you're singing against.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Highnote listens to your voice to show the pitch you're singing.</string>
+</dict>
+</plist>
