@@ -175,9 +175,15 @@ private final class Lines: @unchecked Sendable {
         try store.save(newer)
 
         // A full-length take: 215 s of the singer at 187.5 readings a second and the song at 100.
-        let tracks = TakeTracks(
-            singer: (0..<40_312).map { SongPoint(song: Double($0) / 187.5, midi: $0 % 9 == 0 ? nil : 60 + Double($0 % 7)) },
-            target: (0..<21_500).map { SongPoint(song: Double($0) * 0.01, midi: $0 % 5 == 0 ? nil : 62) })
+        let singer = (0..<40_312).map { index -> SongPoint in
+            let midi: Double? = index % 9 == 0 ? nil : 60 + Double(index % 7)
+            return SongPoint(song: Double(index) / 187.5, midi: midi)
+        }
+        let target = (0..<21_500).map { index -> SongPoint in
+            let midi: Double? = index % 5 == 0 ? nil : 62
+            return SongPoint(song: Double(index) * 0.01, midi: midi)
+        }
+        let tracks = TakeTracks(singer: singer, target: target)
         let id = newer.takes[1].id
         try store.saveTracks(tracks, take: id, track: lantern)
 

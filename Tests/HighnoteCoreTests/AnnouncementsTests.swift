@@ -64,12 +64,12 @@ import Testing
 
     /// A report of 10 parts with the given outcomes, each produced by `take`, the rest not sung.
     private static func report(_ outcomes: [Int: SectionOutcome], latest: TakeKind, take: UUID? = nil) -> TakeReport {
-        let rows = (0..<10).map { index in
-            SectionRow(
-                section: SongSection(
-                    id: index, start: Double(index) * 20, end: Double(index) * 20 + 15,
-                    lines: [LineWindow(start: Double(index) * 20, end: Double(index) * 20 + 15)]),
-                outcome: outcomes[index] ?? .notSung, take: outcomes[index] == nil ? nil : take)
+        let rows = (0..<10).map { index -> SectionRow in
+            let start = Double(index) * 20
+            let end = start + 15
+            let section = SongSection(id: index, start: start, end: end, lines: [LineWindow(start: start, end: end)])
+            let sungIn: UUID? = outcomes[index] == nil ? nil : take
+            return SectionRow(section: section, outcome: outcomes[index] ?? .notSung, take: sungIn)
         }
         return TakeReport(track: song, source: .lyrics, rows: rows, songStart: 0, songEnd: 200, latestKind: latest)
     }

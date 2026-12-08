@@ -25,7 +25,9 @@ import Testing
     @Test func excerptPlanTilesWhatIsLeftToLearn() {
         let (learned, gaps) = Self.layout()
         let usable = SongSpan(0, 600)
-        #expect(abs(gaps.reduce(0) { $0 + $1.length } + learned.reduce(0) { $0 + $1.length } - 600) < 1e-9)
+        let gapSeconds: Double = gaps.reduce(0) { $0 + $1.length }
+        let learnedSeconds: Double = learned.reduce(0) { $0 + $1.length }
+        #expect(abs(gapSeconds + learnedSeconds - 600) < 1e-9)
         #expect(SongSpans.gaps(in: usable, learned: learned, minimum: 0) == gaps)
 
         let excerpts = ExcerptPlan.excerpts(toLearn: gaps, usable: usable)

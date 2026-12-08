@@ -15,7 +15,10 @@ import Testing
             outputLatency: 0.02, diagnostics: SingerTracker.Diagnostics())
 
         // 187 singer readings and 100 target readings a second, as the app produces. The target runs 150 ms behind.
-        let singer = (0..<561).map { i in PitchPoint(time: 1000 + Double(i) / 187, midi: i < 187 ? nil : 60 + Double(i % 12)) }
+        let singer = (0..<561).map { i -> PitchPoint in
+            let midi: Double? = i < 187 ? nil : 60 + Double(i % 12)
+            return PitchPoint(time: 1000 + Double(i) / 187, midi: midi)
+        }
         let target = (0..<285).map { i in PitchPoint(time: 1000 + Double(i) / 100, midi: 55) }
 
         // An event before the file exists waits for it.

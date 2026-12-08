@@ -183,7 +183,10 @@ import Testing
 
     @Test func pointsAreTheLearnedFramesAndVoicingFollowsTheThreshold() {
         var melody = LearnedMelody(duration: 600)
-        let frames = (0..<1_000).map { k in MelodyFrame(midi: 60 + Double(k % 12), peak: k % 2 == 0 ? 0.1 : 0.5) as MelodyFrame? }
+        let frames = (0..<1_000).map { k -> MelodyFrame? in
+            let peak: Double = k % 2 == 0 ? 0.1 : 0.5
+            return MelodyFrame(midi: 60 + Double(k % 12), peak: peak)
+        }
         melody.merge(frames, firstFrame: 0, keep: [SongSpan(0, 10)])
         let points = melody.points(from: 2, to: 4, threshold: 0.2)
         #expect(points.count == 200 && abs(points[0].song - 2) < 1e-9)
