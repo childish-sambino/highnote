@@ -1,8 +1,14 @@
-# Highnote
+# <img src="docs/icon.png" width="44" alt="" /> Highnote
 
 A macOS app that grades your singing while a song plays in Apple Music. It listens to the song and to your mic, shows your pitch against the singer's as you go, and gives you a score, a grade, and pointers when the song ends.
 
 Wear headphones, so the mic hears only you.
+
+| Singing a take | The report card | Learning a song |
+|---|---|---|
+| <img src="docs/screenshots/take.png" width="270" alt="The take lane: the song's melody as blue bars, the singer's voice as an amber line, and the notes sung in tune filled mint, with the lyric line above" /> | <img src="docs/screenshots/report.png" width="270" alt="The report card: each part of the song with its share in tune, advice for the selected part, and a plot of the singer's line over the song's notes" /> | <img src="docs/screenshots/learning.png" width="270" alt="The learning panel: the melody learned so far drawn across the song's length, the stretch being worked out, and the time left" /> |
+
+The screenshots show a made-up song, drawn by the `highnote-screens` tool described under [Screens](#screens).
 
 ## Status
 
