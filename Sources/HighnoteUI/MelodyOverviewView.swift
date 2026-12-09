@@ -23,7 +23,8 @@ struct MelodyOverviewView: View {
                 let layout = memo.layout(
                     melody: source.melody, duration: duration, songID: source.overviewSong?.storageID ?? "", size: geometry.size,
                     thickness: thickness)
-                let heard = showsPosition ? source.heardSong : nil
+                // The listen's last position stands in for the one its run no longer reports while it wraps up.
+                let heard = showsPosition ? heardPosition(songID: source.overviewSong?.storageID ?? "") : nil
                 let working =
                     showsPosition
                     ? MelodyOverview.working(
@@ -46,6 +47,14 @@ struct MelodyOverviewView: View {
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private func heardPosition(songID: String) -> Double? {
+        let position = MelodyOverview.heardPosition(
+            live: source.heardSong, remembered: memo.listenPosition, songID: songID, purpose: source.purpose,
+            phase: source.phase)
+        memo.listenPosition = position.remembered
+        return position.heard
     }
 }
 
@@ -87,6 +96,9 @@ public final class OverviewMemo {
     private var range: PitchRange?
     /// How many times the layout has been built.
     public private(set) var builds = 0
+    /// The last song position the listen on screen was heard at, for `MelodyOverview.heardPosition`. It is not part of
+    /// the layout, so it never rebuilds it.
+    var listenPosition: ListenPosition?
 
     public init() {}
 

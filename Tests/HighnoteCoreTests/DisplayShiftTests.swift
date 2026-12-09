@@ -83,6 +83,77 @@ import Testing
         #expect(late.count > 500 && late.allSatisfy { result.shifts[$0] == 12 })
     }
 
+    /// Seven semitones under the song, rising into it over a fifth of a second, as a scoop after a rest does.
+    private static func scoop(_ time: Double, from start: Double, to goal: Double) -> Double {
+        let along = min(max((time - start) / 0.2, 0), 1)
+        return 57 + (goal - 57) * along
+    }
+
+    @Test func aScoopFromSevenUnderIsDrawnInTheNoteItEndsInFromItsFirstReading() {
+        // Two stretches, each after a rest, scooping from 7 under into the note and holding in tune.
+        func pitch(_ time: Double) -> Double? {
+            if time < 1 || (2..<2.1).contains(time) { return nil }
+            let start = time < 2 ? 1.0 : 2.1
+            return Self.scoop(time, from: start, to: 64) + 0.2 * sin(2 * Double.pi * 6 * time)
+        }
+        let result = Self.trace(pitch)
+        // Each stretch's first reading asks for the octave above, and is not inside.
+        let firsts = result.singer.indices.filter { index in
+            result.singer[index].midi != nil && (index == 0 || result.singer[index - 1].midi == nil)
+        }
+        #expect(firsts.count == 2)
+        #expect(firsts.allSatisfy { result.matches[$0]?.shift == 12 && result.matches[$0]?.inside == false })
+        #expect(result.shifts.compactMap { $0 }.allSatisfy { $0 == 0 })
+        let insideDrawnElsewhere = result.singer.indices.filter { index in
+            result.matches[index]?.inside == true && result.shifts[index] != result.matches[index]?.shift
+        }
+        #expect(insideDrawnElsewhere.isEmpty)
+    }
+
+    @Test func aScoopThatSettlesOutsideTheNoteIsRedrawnOnceTheOtherOctaveHasBeenAskedForAQuarterSecond() {
+        // From 7 under to 2 under over 0.2 s, held there, never inside. The readings during the wait are drawn with the
+        // rest of the stretch.
+        let result = Self.trace { $0 < 1 ? nil : Self.scoop($0, from: 1, to: 62) }
+        let stretch = result.singer.indices.filter { result.singer[$0].midi != nil }
+        let first = try! #require(stretch.first)
+        #expect(result.matches[first]?.shift == 12)
+        #expect(result.matches.compactMap { $0 }.allSatisfy { !$0.inside })
+        let asking = try! #require(stretch.first { result.matches[$0]?.shift == 0 })
+        let waitEnds = result.singer[asking].time + BandTrace.shiftHoldSeconds
+        let during = stretch.filter { result.singer[$0].time < waitEnds }
+        #expect(during.count > 40)
+        #expect(stretch.allSatisfy { result.shifts[$0] == 0 })
+    }
+
+    @Test func aStretchThatStaysSevenUnderKeepsTheOctaveAndAGlideAwayFromItChangesTheShiftOnlyFromAQuarterSecondAfterCrossing() {
+        // Seven under for a second, confirmed up an octave by a quarter second of agreement, then a glide to two under
+        // over a second.
+        let result = Self.trace { time in
+            if time < 1 { return nil }
+            let along = min(max(time - 2, 0), 1)
+            return 57 + 5 * along
+        }
+        let stretch = result.singer.indices.filter { result.singer[$0].midi != nil }
+        #expect(result.matches.compactMap { $0 }.allSatisfy { !$0.inside })
+        let crossing = try! #require(stretch.first { result.singer[$0].time > 2 && result.matches[$0]?.shift == 0 })
+        let at = result.singer[crossing].time
+        #expect(at < 2.4)
+        let wrong = stretch.filter { result.shifts[$0] != (result.singer[$0].time >= at + BandTrace.shiftHoldSeconds ? 0 : 12) }
+        #expect(wrong.isEmpty, "\(wrong.count) readings drawn in the wrong octave, crossing at \(at)")
+    }
+
+    @Test func aShortStretchThatIsNeverConfirmedKeepsItsFirstShift() {
+        // Seven under for 0.1 s and then five and a half under for 0.1 s: the other octave is asked for, but not for
+        // a quarter second, and the singer is never inside.
+        let result = Self.trace { time in
+            if time < 1 || time >= 1.2 { return nil }
+            return time < 1.1 ? 57 : 58.5
+        }
+        let stretch = result.singer.indices.filter { result.singer[$0].midi != nil }
+        #expect(stretch.contains { result.matches[$0]?.shift == 0 })
+        #expect(stretch.allSatisfy { result.shifts[$0] == 12 })
+    }
+
     @Test func theGradeIsTheGradersWhateverTheDrawnOctave() {
         let rough = roughPart()
         let singer = rough.singerPoints
@@ -96,5 +167,10 @@ import Testing
         // Some readings are drawn in another octave from the one they matched in, and none of them is inside.
         let moved = singer.indices.filter { matches[$0] != nil && shifts[$0] != matches[$0]?.shift }
         #expect(!moved.isEmpty && moved.allSatisfy { matches[$0]?.inside == false })
+        // The scoop into the stretch after the rest asks for the octave above at first and is drawn in the note's.
+        let scooping = singer.indices.filter { singer[$0].midi != nil && rough.scoop.contains(singer[$0].time) }
+        let firstScooping = try! #require(scooping.first)
+        #expect(matches[firstScooping]?.shift == 12)
+        #expect(scooping.allSatisfy { shifts[$0] == 0 })
     }
 }

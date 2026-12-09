@@ -37,7 +37,8 @@ struct SeededRandom {
 }
 
 /// An 18 s part that is hard on the plot, placed at 2 s: a melody that scoops into its phrases, slides between its
-/// notes, and leaves a stray fragment of 5 frames in a rest, with a singer who slips on purpose in five places. Every
+/// notes, and leaves a stray fragment of 5 frames in a rest, with a singer who slips on purpose in five places and
+/// scoops into a note from 7 semitones under after a rest. Every
 /// number is generated, from the same event list as the screens' `report-rough-take`.
 struct RoughPart {
     /// The part, 2 to 20 s, with one lyric line.
@@ -64,6 +65,9 @@ struct RoughPart {
     var offByATone: ClosedRange<Double>
     /// A dip a tenth of a second long to 7 semitones under the song, which the octave fold alone draws 5 over it.
     var dip: ClosedRange<Double>
+    /// A scoop up from 7 semitones under the song, in the first tenth of a second of the stretch after the rest, which
+    /// the octave fold alone draws an octave up until the singer is in tune.
+    var scoop: ClosedRange<Double>
 
     var targetPoints: [PitchPoint] { target.map { PitchPoint(time: $0.song, midi: $0.midi) } }
     var singerPoints: [PitchPoint] { singer.map { PitchPoint(time: $0.song, midi: $0.midi) } }
@@ -112,7 +116,9 @@ func roughPart() -> RoughPart {
             sung = nil
             continue
         }
+        let scoopUnder: Double = (5.6..<5.7).contains(at) ? 6.7 * (1 - (at - 5.6) / 0.1) : 0
         let goal = line - 0.33 + 0.3 * sin(2 * Double.pi * 6 * song) + ((12.4..<12.6).contains(at) ? 3 : 0) - ((2.0..<2.1).contains(at) ? 7 : 0)
+            - scoopUnder
         let here = sung.map { $0 + (goal - $0) * glide } ?? goal
         sung = here
         var midi: Double? = here
@@ -128,5 +134,6 @@ func roughPart() -> RoughPart {
         section: SongSection(id: 0, start: 2, end: 20, lines: [LineWindow(start: 2, end: 20)]), target: target,
         singer: singer, notes: notes.map(\.2), notesTimes: notes.map { span($0.0, $0.1) },
         moves: moves.map { span($0.0, $0.1) }, fragment: span(fragmentAt.0, fragmentAt.1), slip: span(3.40, 3.55),
-        octaveSlip: span(7.8, 8.1), wrongNote: span(12.4, 12.6), offByATone: span(14.8, 16.05), dip: span(2.0, 2.1))
+        octaveSlip: span(7.8, 8.1), wrongNote: span(12.4, 12.6), offByATone: span(14.8, 16.05), dip: span(2.0, 2.1),
+        scoop: span(5.6, 5.7))
 }

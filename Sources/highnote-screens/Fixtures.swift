@@ -314,7 +314,8 @@ enum Fixtures {
     /// unvoiced in the melody's rests and where the stray fragment sits. Five stretches, in seconds from the part's
     /// start, are wrong on purpose: a dip to 7 semitones under the song for a tenth of a second (2.0 to 2.1), a real
     /// wrong note 3 semitones high (12.4 to 12.6), a stretch sung 10 under (14.8 to 16.05), an octave slip (7.8 to 8.1),
-    /// and a slip of the pitch detector 19.02 under (3.40 to 3.55) that is preceded by 8 ms of unvoiced readings.
+    /// and a slip of the pitch detector 19.02 under (3.40 to 3.55) that is preceded by 8 ms of unvoiced readings. The
+    /// stretch after the rest scoops up from 7 semitones under the song over its first tenth of a second (5.6 to 5.7).
     static func roughSinger() -> [SongPoint] {
         let start = sections[roughPart].start
         let step = 1 / readingsPerSecond
@@ -329,8 +330,9 @@ enum Fixtures {
                 sung = nil
                 continue
             }
+            let scoopUnder: Double = (5.6..<5.7).contains(at) ? 6.7 * (1 - (at - 5.6) / 0.1) : 0
             let goal = target - 0.33 + 0.3 * sin(2 * Double.pi * 6 * song) + ((12.4..<12.6).contains(at) ? 3 : 0)
-                - ((2.0..<2.1).contains(at) ? 7 : 0)
+                - ((2.0..<2.1).contains(at) ? 7 : 0) - scoopUnder
             let here = sung.map { $0 + (goal - $0) * glide } ?? goal
             sung = here
             var midi: Double? = here

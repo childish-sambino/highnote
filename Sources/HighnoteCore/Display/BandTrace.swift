@@ -38,15 +38,45 @@ public struct BandTrace: Sendable {
     /// does any matched reading that is inside, so a reading in tune is drawn in the octave it matched in. Any other
     /// matched reading asking for a different shift waits: the shift held so far stays until matched readings have asked
     /// for the same other shift for `shiftHoldSeconds` without one asking for the held shift or a third. A reading with
-    /// no match holds the shift. Before the first match the shift is `initial`. Unvoiced readings have none. Each shift
-    /// depends only on the readings up to it. A window of readings that starts inside a stretch starts that stretch
-    /// there, so it can differ from the whole take's shifts until the stretch's next reading that is inside.
+    /// no match holds the shift. Before the first match the shift is `initial`. Unvoiced readings have none.
+    ///
+    /// The start of a stretch is provisional until its shift is confirmed, by the first of a matched reading that is
+    /// inside, matched readings asking for the held shift for `shiftHoldSeconds`, or the wait above ending in a switch.
+    /// When the confirmation is of a different shift from the provisional one, every reading of the stretch before it,
+    /// matched or not, is redrawn at the confirmed shift, so a scoop into a note from more than six semitones under
+    /// isn't drawn an octave up. Once a stretch is confirmed, a later change applies from the reading where it happens
+    /// and earlier readings keep theirs. A stretch that ends unconfirmed keeps its provisional shift. A reading that is
+    /// inside is always drawn at its own match's shift, since the first one confirms the stretch and nothing before it
+    /// was inside.
+    ///
+    /// A reading's shift depends only on the readings up to the one that confirms its stretch, so a window of readings
+    /// sees the start of a stretch drawn in the wrong octave correct itself when the window's newest readings confirm
+    /// it, within about a quarter second of a scoop starting. A stretch whose readings keep changing which shift they ask for
+    /// stays unconfirmed, and its start is redrawn whenever it is confirmed. A window that starts inside a stretch
+    /// starts that stretch there, so it can differ from the whole take's shifts until the stretch's next reading that is
+    /// inside.
     public static func shifts(_ singer: [PitchPoint], matches: [BandMatch?], initial: Double = 0) -> [Double?] {
         var result = [Double?](repeating: nil, count: singer.count)
         var held = initial
         var previous: PitchPoint?
         var matchedInStretch = false
+        var confirmed = false
+        var stretchStart = 0
         var asked: (shift: Double, since: Double)?
+        var agreedSince: Double?
+
+        // Marks the stretch's shift as settled at `shift`, redrawing the readings before `index` when it differs from
+        // the provisional one.
+        func confirm(_ shift: Double, before index: Int) {
+            if !confirmed, shift != held {
+                for earlier in stretchStart..<index { result[earlier] = shift }
+            }
+            confirmed = true
+            held = shift
+            asked = nil
+            agreedSince = nil
+        }
+
         for index in 0..<singer.count {
             guard let midi = singer[index].midi else {
                 previous = nil
@@ -60,23 +90,33 @@ public struct BandTrace: Sendable {
             }
             if previous == nil {
                 matchedInStretch = false
+                confirmed = false
+                stretchStart = index
                 asked = nil
+                agreedSince = nil
             }
             previous = singer[index]
             if let match = matches[index] {
                 let time = singer[index].time
-                if !matchedInStretch || match.inside {
+                if match.inside {
+                    confirm(match.shift, before: index)
+                    matchedInStretch = true
+                } else if !matchedInStretch {
                     held = match.shift
                     matchedInStretch = true
-                    asked = nil
+                    agreedSince = time
                 } else if match.shift == held {
                     asked = nil
-                } else if let request = asked, request.shift == match.shift {
-                    if time - request.since >= shiftHoldSeconds {
-                        held = match.shift
-                        asked = nil
+                    if !confirmed {
+                        let since = agreedSince ?? time
+                        agreedSince = since
+                        if time - since >= shiftHoldSeconds { confirm(held, before: index) }
                     }
+                } else if let request = asked, request.shift == match.shift {
+                    agreedSince = nil
+                    if time - request.since >= shiftHoldSeconds { confirm(match.shift, before: index) }
                 } else {
+                    agreedSince = nil
                     asked = (match.shift, time)
                 }
             }

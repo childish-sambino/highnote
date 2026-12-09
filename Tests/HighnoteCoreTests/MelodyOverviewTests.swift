@@ -234,6 +234,61 @@ import Testing
         #expect(MelodyOverview.working(purpose: whole, heard: 50, learned: [SongSpan(0, 60)]).isEmpty)
     }
 
+    @Test func aListenThatWrapsUpKeepsDrawingTheLastPositionItWasHeardAt() {
+        let whole = RunPurpose.listen(SongSpan(0, 215))
+        let remembered = ListenPosition(songID: "song", span: SongSpan(0, 215), heard: 214.2)
+        func shown(
+            live: Double? = nil, _ memory: ListenPosition? = remembered, song: String = "song", purpose: RunPurpose? = whole,
+            phase: TakePhase = .finishing
+        ) -> Double? {
+            MelodyOverview.heardPosition(live: live, remembered: memory, songID: song, purpose: purpose, phase: phase).heard
+        }
+        // A live position is drawn as it is, and replaces what was remembered.
+        let live = MelodyOverview.heardPosition(
+            live: 90, remembered: remembered, songID: "song", purpose: whole, phase: .running)
+        #expect(live.heard == 90)
+        #expect(live.remembered == ListenPosition(songID: "song", span: SongSpan(0, 215), heard: 90))
+        // Wrapping up the same listen of the same song draws the remembered one.
+        #expect(shown() == 214.2)
+        // Another song, another listen's span, no listen, a take, and a phase that isn't wrapping up draw none.
+        #expect(shown(song: "other") == nil)
+        #expect(shown(purpose: .listen(SongSpan(80, 150))) == nil)
+        #expect(shown(purpose: nil) == nil)
+        #expect(shown(purpose: .take(.fullRun(from: 0))) == nil)
+        #expect(shown(phase: .running) == nil)
+        #expect(shown(phase: .idle) == nil)
+        #expect(shown(phase: .preparing) == nil)
+        #expect(shown(live: nil, nil) == nil)
+    }
+
+    @Test func aRememberedPositionNeverOutlivesItsRunOrCarriesToAnotherListen() {
+        let whole = RunPurpose.listen(SongSpan(0, 215))
+        let rest = RunPurpose.listen(SongSpan(80, 150))
+        var memory: ListenPosition?
+        func frame(live: Double?, song: String = "song", _ purpose: RunPurpose?, _ phase: TakePhase) -> Double? {
+            let result = MelodyOverview.heardPosition(
+                live: live, remembered: memory, songID: song, purpose: purpose, phase: phase)
+            memory = result.remembered
+            return result.heard
+        }
+        #expect(frame(live: nil, whole, .running) == nil)
+        #expect(frame(live: 120, whole, .running) == 120)
+        // The run stops hearing the song while the same listen wraps up, with a frame or two between its phases.
+        #expect(frame(live: nil, whole, .running) == nil)
+        #expect(frame(live: nil, whole, .finishing) == 120)
+        #expect(frame(live: nil, whole, .finishing) == 120)
+        // The run is over: nothing is left to carry to the next listen of the same song, even one that wraps up at once.
+        #expect(frame(live: nil, nil, .idle) == nil)
+        #expect(frame(live: nil, whole, .finishing) == nil)
+        // A queued listen of the song's other stretch doesn't start from the first listen's position.
+        #expect(frame(live: 140, whole, .running) == 140)
+        #expect(frame(live: nil, rest, .running) == nil)
+        #expect(frame(live: nil, rest, .finishing) == nil)
+        // Nor does another song.
+        #expect(frame(live: 100, rest, .running) == 100)
+        #expect(frame(live: nil, song: "other", rest, .finishing) == nil)
+    }
+
     @Test func theFirstBatchIsExplainedOnlyDuringAWholeSongListenWithNothingLearned() {
         let whole = RunPurpose.listen(SongSpan(0, 215))
         let rest = RunPurpose.listen(SongSpan(100, 214))

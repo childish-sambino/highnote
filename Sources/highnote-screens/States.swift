@@ -40,7 +40,8 @@ enum States {
             // A learned stretch inside the heard range splits the band in two.
             ScreenState(name: "learning-split-band") { learning(heard: 130, learned: [SongSpan(0, 60), SongSpan(90, 110)]) },
             ScreenState(name: "learning-wrapping") {
-                // The listen has stopped hearing the song, so there is no position.
+                // The listen has stopped hearing the song. The app keeps the band and the marker at the last position it
+                // drew, which a window rendered once has never had, so this shows the wrap-up without them.
                 let screen = learning(heard: 214, learned: [SongSpan(0, 165)])
                 screen.heardSong = nil
                 screen.phase = .finishing

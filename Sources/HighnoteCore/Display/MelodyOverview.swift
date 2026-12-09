@@ -126,6 +126,22 @@ public enum MelodyOverview {
         return SongSpans.subtract([SongSpan(span.start, min(heard, span.end))], learned)
     }
 
+    /// The song position the learning panel draws, and the position to remember for the next frame. While a silent listen
+    /// wraps up (`TakePhase.finishing`) the run no longer hears the song, so its `live` position is nil, and the panel
+    /// keeps drawing the last one it was given for that song and listen, so the band over what was heard and not yet
+    /// learned and the marker don't vanish for the second or two it takes. A live position is drawn as it is. The
+    /// remembered position is kept while the same listen of the same song goes on, in either phase of its run, and is
+    /// dropped for any other song, listen, or phase, and once the run is over, so a later listen never starts from it.
+    public static func heardPosition(
+        live: Double?, remembered: ListenPosition?, songID: String, purpose: RunPurpose?, phase: TakePhase
+    ) -> (heard: Double?, remembered: ListenPosition?) {
+        guard case .listen(let span)? = purpose else { return (live, nil) }
+        if let live { return (live, ListenPosition(songID: songID, span: span, heard: live)) }
+        guard let remembered, remembered.songID == songID, remembered.span == span, phase == .running || phase == .finishing
+        else { return (nil, nil) }
+        return (phase == .finishing ? remembered.heard : nil, remembered)
+    }
+
     /// Whether the learning panel says that the melody appears a minute at a time: a listen of the whole song is
     /// running and nothing is learned yet, so the strip has no melody line for the first minute or so. `duration` is the song's
     /// length, nil when it isn't known, which counts as a whole-song listen.
@@ -141,5 +157,19 @@ public enum MelodyOverview {
         guard seconds.isFinite, period > 0 else { return 0 }
         let moved = (seconds * speed).truncatingRemainder(dividingBy: period)
         return moved <= 0 ? 0 : period - moved
+    }
+}
+
+/// The last song position a silent listen was heard at, with the song and the stretch the listen covers, so a position
+/// from one listen is never taken for another's.
+public struct ListenPosition: Equatable, Sendable {
+    public var songID: String
+    public var span: SongSpan
+    public var heard: Double
+
+    public init(songID: String, span: SongSpan, heard: Double) {
+        self.songID = songID
+        self.span = span
+        self.heard = heard
     }
 }
